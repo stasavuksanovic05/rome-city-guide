@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rome City Guide</title>
+<meta name="claude:search" content="A light, interactive Rome city guide dashboard with walking routes by area, sights, museums, food and nightlife. You can search, filter and tick off places.">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3eadc;--card:#fffaf2;--ink:#3d2b1f;--mute:#75604f;--line:#e2d2bc;--c:#7a5236;color-scheme:light}
+#win{position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:#3d2b1fbb;padding:20px;overflow:hidden}#win[hidden]{display:none}
+#win div{position:relative;z-index:1;background:var(--card);border:2px solid #b08a5e;outline:1px solid #b08a5e;outline-offset:-9px;border-radius:200px 200px 16px 16px;padding:56px 32px 32px;text-align:center;max-width:380px}
+#win span{position:absolute;top:-40px;animation:fall 3.5s linear forwards;font-size:1.5rem}
+@keyframes fall{to{transform:translateY(110vh) rotate(420deg)}}
+@media(prefers-reduced-motion:reduce){#win span{display:none}}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}*{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 'Source Sans 3',system-ui,sans-serif}
+main{max-width:980px;margin:auto;padding:24px 16px 48px}
+h1,h2,h3{font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;margin:0}h1{font-size:3.2rem;font-style:italic}h2{font-size:2.1rem;margin-bottom:8px}h3{font-size:1.45rem;margin:24px 0 8px}
+p{margin:4px 0;color:var(--mute)}
+button,input{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:99px;padding:7px 15px}
+button{cursor:pointer}button[aria-pressed=true]{background:var(--c);border-color:var(--c);color:#fff}
+:focus-visible{outline:3px solid var(--c);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}input[type=search]{width:100%}
+progress{width:100%;height:8px;accent-color:var(--c)}
+.map{list-style:none;margin:14px 0;padding:14px 12px;background:var(--card);border:1px solid var(--line);border-radius:16px}
+.map li{position:relative}.map li:not(:last-child):before{content:"";position:absolute;left:19px;top:30px;bottom:-14px;border-left:6px solid var(--c);opacity:.35}
+.item dl{margin:8px 0}.item dt{font-weight:600;font-size:.9rem;margin-top:8px}.item dd{margin:0;color:var(--mute)}
+.map button{position:relative;align-items:center;display:flex;gap:14px;width:100%;text-align:left;border:0;border-radius:12px;background:none;padding:8px 0;color:var(--ink)}
+.map button[aria-pressed=true]{background:none;color:var(--ink)}.map .dot{flex:none;display:grid;place-items:center;width:44px;height:44px;border:4px solid var(--c);border-radius:50%;background:var(--card);font-weight:600}
+.map [aria-pressed=true] .dot{background:var(--c);color:#fff}.map small{display:block;color:var(--mute);font-size:.92rem;line-height:1.35}
+header svg{display:block;width:100%;height:auto;border-radius:200px 200px 16px 16px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
+.item{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--c);border-radius:10px;padding:12px 14px}
+.item b{font-size:1.08rem}.item footer{display:flex;justify-content:space-between;margin-top:8px}
+.item a{color:var(--ink)}.done{opacity:.55}label{cursor:pointer}
+.lab{margin-top:18px;font-weight:600;color:var(--ink)}#fl{border-top:3px double #b08a5e;padding-top:12px}#fl:has(+#filters:empty){display:none}
+#filters button{border-radius:8px;border-style:dashed}
+main{overflow-wrap:anywhere}.grid{grid-template-columns:repeat(auto-fill,minmax(min(270px,100%),1fr))}
+button{min-height:44px}.item footer{flex-wrap:wrap;gap:8px}header svg{max-height:340px}
+@media(max-width:600px){main{padding:14px 12px 36px}h1{font-size:2.4rem}h2{font-size:1.7rem}#tabs button,#filters button{flex:1 1 auto}}
+</style></head><body><main>
+<header><svg viewBox="0 0 600 230" role="img" aria-label="Illustration of Rome at sunset with the Colosseum, a domed basilica and umbrella pines">
+<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#d9a88a"/><stop offset=".55" stop-color="#f0cfa3"/><stop offset="1" stop-color="#fbecd0"/></linearGradient>
+<linearGradient id="stone" x2="1"><stop stop-color="#d9ab76"/><stop offset="1" stop-color="#96633f"/></linearGradient>
+<pattern id="arch" x="52" y="102" width="26" height="34" patternUnits="userSpaceOnUse"><path d="M6 30V15a7 7 0 0 1 14 0V30Z" fill="#5a3826"/><path d="M4 30V15a9 9 0 0 1 18 0V30M0 33H26" fill="none" stroke="#f1d3a6" stroke-width="2"/></pattern></defs>
+<rect width="600" height="230" fill="url(#sky)"/><circle cx="330" cy="128" r="46" fill="#fff6de"/>
+<g fill="#fff3df" opacity=".6"><rect x="120" y="44" width="130" height="7" rx="4"/><rect x="155" y="56" width="150" height="5" rx="3"/><rect x="380" y="34" width="100" height="6" rx="3"/></g>
+<path d="M0 158Q90 134 180 150T360 148T600 138V230H0Z" fill="#d3a983"/>
+<g fill="#b0805f"><path d="M390 175V140H420V112H428Q430 70 463 62V50H460V47H465V36H469V47H474V50H471V62Q504 70 506 112H514V140H546V175Z"/></g>
+<path d="M434 138V118M446 138V118M458 138V118M470 138V118M482 138V118M494 138V118M467 66V108M451 72Q440 88 440 108M483 72Q494 88 494 108" stroke="#e8c49c" stroke-width="3"/>
+<path id="col" d="M52 205V76Q110 58 170 66L174 82L198 84L202 104L232 108L236 134L262 140V205Z" fill="url(#stone)"/>
+<path d="M52 102H198V136H234V170H262V204H52Z" fill="url(#arch)"/>
+<path d="M70 82h8v10h-8zM96 78h8v10h-8zM122 76h8v10h-8zM148 77h8v10h-8z" fill="#5a3826"/>
+<path d="M52 98Q110 90 196 98" fill="none" stroke="#f1d3a6" stroke-width="3"/>
+<g fill="#4d4a2c"><path d="M288 205q-12-40 0-88q12 48 0 88zM308 205q-10-30 0-64q10 34 0 64zM373 205q-11-36 0-76q11 40 0 76z"/><path d="M524 112q4-22 26-18q14-20 34-4q22 2 20 22q-40 10-80 0z"/></g>
+<path d="M562 205Q558 150 565 112M564 140L542 114M563 132L588 112" fill="none" stroke="#5a3826" stroke-width="5"/>
+<path d="M0 200Q150 190 300 202T600 196V230H0Z" fill="#7d5a3c"/><path d="M0 216Q200 204 420 220T600 214V230H0Z" fill="#5c3f2b"/></svg></header>
+<h1>Rome City Guide</h1><p>Organised by area, in walking order. Tick places off as you go.</p>
+<progress id="pr" value="0"></progress><p id="count"></p>
+<input type="search" id="q" placeholder="Search everything, e.g. pizza, free, techno" aria-label="Search the guide">
+<p class="lab">Choose a section</p>
+<nav class="row" id="tabs" aria-label="Areas"></nav>
+<p class="lab" id="fl">Then filter what’s inside it</p>
+<div class="row" id="filters" aria-label="Filter"></div>
+<div id="out" aria-live="polite"></div>
+</main>
+<div id="win" role="dialog" aria-modal="true" aria-labelledby="wt" hidden><div><h2 id="wt"></h2><p id="wp"></p><p><button id="wx">Keep exploring</button></p></div></div>
+<script>
+// each line: category|name|details
+const A=[
+["Before you go","#7a5236","",`
+Book online|Colosseum|Book ahead online.
+Book online|Galleria Borghese|€16 + €2 booking fee. Reservation required.
+Book online|Vatican Museums and Sistine Chapel|€20, or €25. Book ahead online.
+Book online|Vittorio Emanuele Monument terrace|€18. Book ahead online.
+Free days|First Sunday of the month|State museums and sites are free (not private ones like Doria Pamphilj). Borghese still needs a reservation and the €2 fee.
+Free days|Last Sunday of the month|The Vatican Museums are free. Expect big queues.
+Good to know|Free water|Refill at the street fountains (nasoni). The water is super clean and drinkable.
+Good to know|Pickpockets|Watch for pickpockets on the metro and buses.
+Good to know|Watch your things|In bars, especially in Trastevere, hold your things tight. Muggings and theft happen every day, a lot!`],
+["Ancient Rome","#8c4a2f","Terme di Caracalla;Aventine keyhole;Orange Garden;Circo Massimo;Colosseum, Roman Forum and Palatine;Piazza Venezia;Vittorio Emanuele Monument;Cloister of San Marco",`
+See|Terme di Caracalla|€21. Closed Mondays.
+See|Aventine keyhole|See three states at once: the Vatican, Italy and the Order of Malta.
+See|Orange Garden|Free. Opens around 7am, closes around 6pm in winter and about 9pm in summer.
+See|Circo Massimo|Nothing special, just a short walk.
+See|Colosseum, Roman Forum and Palatine|One ticket for all three.
+See|Piazza Venezia|From here, head towards the Pantheon or Villa Borghese.
+See|Vittorio Emanuele Monument|The massive white building. Look around and enter; top terrace view €18.
+See|Cloister of San Marco|Pass through one of the most beautiful gardens and courtyards in central Rome.`],
+["To the Pantheon","#6f4e37","Via del Corso;Galleria Doria Pamphilj;Basilica of St Ignatius;Pantheon;Piazza Navona;Chiostro del Bramante café;Campo de’ Fiori;Piazza Argentina",`
+See|Via del Corso|Walk down it, shop and enjoy the view.
+See|Basilica of St Ignatius|The popular mirror church. Entry free, mirror €1.
+See|Pantheon|€7.
+See|Piazza Navona|On the route.
+See|Campo de’ Fiori|Market by day, amazing bars at night.
+See|Piazza Argentina|Ancient temple ruins where Julius Caesar was killed. Also a cat sanctuary.
+Museums|Galleria Doria Pamphilj|€16, on Via del Corso.
+Food and drinks|Giolitti (ice cream)|Skip the long line: sit inside with waiter service. €2 extra but worth it.
+Food and drinks|All’Antico Vinaio|Sandwiches near the Pantheon.
+Food and drinks|Chiostro del Bramante café|A beautiful, colourful room you can access free: at the church go left, enter the museum and ask for the café. Amazing, cheap coffee and brownies.
+Food and drinks|La Montecarlo|Pizza.
+Food and drinks|Barnum|Café, always a massive queue.
+Food and drinks|Molly’s Garden Café|Amazing for brunch.
+Food and drinks|Pasta e Vino|Chain with nice pastas (gluten free too), pinsas and house wine.`],
+["To Villa Borghese","#6b6438","Colonna Palace and gardens;Trevi Fountain;Galleria Alberto Sordi;Spanish Steps;Pastificio Guerra;Piazza del Popolo;Basilica di Santa Maria del Popolo;Villa Borghese and Pincio terrace;Tempio di Esculapio;Galleria Borghese",`
+See|Trevi Fountain|Free to see, €2 to go down to the basin. No ticket needed after 11pm.
+See|Galleria Alberto Sordi|Very beautiful, you’ll pass it on the way.
+See|Spanish Steps|On the route.
+See|Piazza del Popolo|On the route.
+See|Basilica di Santa Maria del Popolo|Two Caravaggio paintings inside.
+See|Villa Borghese and Pincio terrace|Sunset from the terrace is amazing.
+See|Tempio di Esculapio|Boat ride, €5 per person for 20 minutes.
+Museums|Colonna Palace and gardens|Saturday mornings about 9.30am to 1pm, €15. Fridays are guided tours only, booked ahead, higher price.
+Museums|Galleria Borghese|Book way in advance.
+Food and drinks|Pastificio Guerra|One of the oldest pasta places. Takeaway €5, two options a day (meat or vegetarian). No seating.`],
+["Vatican and Prati","#8a6230","St Peter’s Basilica;Vatican Museums and Sistine Chapel;Prati;Via Cola di Rienzo;Castel Sant’Angelo;Biblio Bar",`
+See|St Peter’s Basilica|Free. Dome: €17 by stairs, €22 with lift online (may be cheaper at the desk). Dome entry until 4pm. LOTS of narrow stairs.
+See|Prati|Stroll through one of Rome’s poshest neighbourhoods.
+See|Via Cola di Rienzo|The shopping street in Prati.
+Museums|Vatican Museums and Sistine Chapel|€20, or €25. Book ahead.
+Museums|Castel Sant’Angelo|About €16.
+Food and drinks|Biblio Bar|Refreshments, good Aperol spritz and amazing lemonade.`],
+["Trastevere and Gianicolo","#8b5248","Porta Portese;Santa Maria in Trastevere;Piazza Trilussa;Fontana dell’Acqua Paola;Garibaldi monument and terrace;Mirador al Vaticano",`
+See|Porta Portese|The biggest flea market, Sundays 7am to 2pm.
+See|Santa Maria in Trastevere|Church.
+See|Piazza Trilussa|On the route.
+See|Fontana dell’Acqua Paola|Climb the hill to find it.
+See|Garibaldi monument and terrace|A bit further up.
+See|Mirador al Vaticano|Listed sight.
+Food and drinks|Pimm’s Good|Good bar.
+Food and drinks|Bar San Calisto|One of the oldest bars in Trastevere.
+Food and drinks|Meccanismo|Aperitivo €15: one drink and A LOT of food.
+Food and drinks|Tonnarello (Scala)|Dinner. Usually less of a crowd.
+Food and drinks|Taverna Trilussa|Dinner.
+Food and drinks|Cave Canem|Dinner: traditional Roman trattoria.
+Food and drinks|Pizza Trilussa|Square pizza alla romana.
+Food and drinks|Fatamorgana|Gelato chain, amazing anywhere in Rome.
+Food and drinks|Mammo’s|Good American food.
+Food and drinks|Mate8 Bar|Good drinks.`],
+["Nightlife","#4f342a","",`
+Techno and electronic|Circolo degli Illuminati|Via Giuseppe Libetta 1, Ostiense. Techno, house, tech-house, minimal, hip-hop. Mainly Fri and Sat. @circoloilluminati
+Techno and electronic|Rashõmon Club|Via degli Argonauti 16, Ostiense. Underground techno, house, electro, experimental. Mainly Fri and Sat, some Sundays. International DJs. @rashomon.club
+Techno and electronic|Cieloterra|Via di Portonaccio 23. Techno, electro, breakbeat, experimental. Mainly Sat. Underground, queer-friendly. @cieloterraroma
+Techno and electronic|Qube / Muccassassina|Via di Portonaccio 212. Commercial, reggaeton, hip-hop, Afrobeat, electronic. Fri and Sat. Muccassassina Fri, Evolution Sat. @qubediscoroma @muccassassinaofficial
+Techno and electronic|Spazio Novecento (Spazio 900)|Piazza Guglielmo Marconi, EUR. Techno, melodic techno, house. Event-based. Large parties. @spazionovecento
+Techno and electronic|Room 26|Piazza Guglielmo Marconi 29, EUR. Tech-house, electronic, commercial, urban. Thu to Sat, varies. Check the lineup. @room26official
+Commercial and reggaeton|NUR Bar|Largo del Teatro Valle 7, Centro. Pop, reggaeton, Italian trap. Tue to Sat, varies. Themed nights. @nurbarclub
+Commercial and reggaeton|Teatro Centrale|Via Celsa 6, Centro. Pop, reggaeton, house. Mon, Fri, Sat: AGM, University Party, Iconic. @teatrocentraleclub
+Commercial and reggaeton|Shari Vari Restaurant and Club|Via de' Nari 14, Centro. Hip-hop, R&B, reggaeton, house. Mainly weekends. Dressier. @sharivari.it
+Commercial and reggaeton|Opus Club|Via Giuseppe Sacconi 39, Flaminio. Commercial and urban. Mainly Fri and Sat. VIP/tables. @opusclub_roma
+Commercial and reggaeton|Tagomago|Via Capoprati, Foro Italico. Reggaeton, Latin house, dembow. Mainly Fri and Sat. Ibiza-style dinner and dancing. @tagomagoroma
+LGBTQ+ and alternative|Alibi Club|Via di Monte Testaccio 44. Pop, electronic, techno. Mainly Fri and Sat. Check ARCI membership, usually €8, lasts a year. alibiclubroma.com @alibiclub_roma
+LGBTQ+ and alternative|Lanificio|Via di Pietralata 159. Electronic, indie, live music. Mainly weekends, event-based. @lanificio
+Other venues|Alcazar Live|Trastevere area. Live music, funk, disco, DJ sets. @alcazar_live
+Other venues|MONK Roma|Indie, alternative, electronic, live music. @monkroma`]
+].map(([name,color,route,t])=>({name,color,route:route?route.split(";"):[],items:t.trim().split("\n").map(l=>{const [cat,n,d]=l.split("|");return{cat,n,d}})}));
+let tab=1,cat="All",done={};
+try{done=JSON.parse(localStorage.getItem("rome"))||{}}catch(e){}
+const $=id=>document.getElementById(id),all=A.slice(1).flatMap(a=>a.items.map(i=>a.name+i.n));
+function btn(box,label,on,fn){const b=document.createElement("button");b.textContent=label;b.setAttribute("aria-pressed",on);b.onclick=fn;box.append(b)}
+function progress(){const n=all.filter(k=>done[k]).length;$("pr").max=all.length;$("pr").value=n;$("count").textContent=n+" of "+all.length+" places ticked"}
+// name: [address, music, when, good to know]
+const N={
+"Circolo degli Illuminati":["Via Giuseppe Libetta 1, Ostiense","Techno, house, tech-house, minimal, hip-hop","Mainly Friday and Saturday",""],
+"Rashõmon Club":["Via degli Argonauti 16, Ostiense","Underground techno, house, electro, experimental","Mainly Friday and Saturday, some Sundays","International DJs, alternative atmosphere, multiple spaces"],
+"Cieloterra":["Via di Portonaccio 23, Portonaccio / Tiburtina","Underground techno, electro, breakbeat, experimental","Mainly Saturdays, occasional other events","Alternative, underground and queer-friendly"],
+"Qube / Muccassassina":["Via di Portonaccio 212, Portonaccio","Commercial, reggaeton, hip-hop, Afrobeat, electronic","Friday and Saturday","Muccassassina on Fridays (LGBTQ+ party with drag shows and themed nights), Evolution on Saturdays. Several floors"],
+"Spazio Novecento (Spazio 900)":["Piazza Guglielmo Marconi, EUR","Techno, melodic techno, house","Event-based, not weekly","International DJs and large parties"],
+"Room 26":["Piazza Guglielmo Marconi 29, EUR","Tech-house, electronic, commercial, urban","Thursday to Saturday, depending on programme","Check the lineup first"],
+"NUR Bar":["Largo del Teatro Valle 7, Centro Storico","Pop, commercial, reggaeton, Italian trap, mixed DJ sets","Tuesday to Saturday, depending on programme","Themed nights through the week"],
+"Teatro Centrale":["Via Celsa 6, Centro Storico","Commercial, pop, reggaeton, house, hits","Monday, Friday and Saturday","AGM (Any Given Monday), University Party and Iconic"],
+"Shari Vari Restaurant and Club":["Via de' Nari 14, Centro Storico","Hip-hop, R&B, reggaeton, commercial, house","Mainly weekends, plus extra events","Multiple rooms, more dressed-up"],
+"Opus Club":["Via Giuseppe Sacconi 39, Flaminio","Commercial, mainstream, urban","Mainly Friday and Saturday","More VIP and table-oriented"],
+"Tagomago":["Via Capoprati, Foro Italico","Reggaeton, Latin house, dembow, urban","Mainly Friday and Saturday","Ibiza-style, dinner and dancing"],
+"Alibi Club":["Via di Monte Testaccio 44, Testaccio","Pop, electronic, techno, themed parties","Mainly Friday and Saturday",'LGBTQ+ venue. Check ARCI membership, usually €8 for a year. <a target="_blank" rel="noopener" href="https://alibiclubroma.com">alibiclubroma.com</a>'],
+"Lanificio":["Via di Pietralata 159, Pietralata","Electronic, indie, live music, alternative","Mainly weekends, depends on events","Industrial-style cultural venue"],
+"Alcazar Live":["Trastevere area","Live music, funk, disco, DJ sets"],
+"MONK Roma":["","Indie, alternative, electronic, live music"]};
+function info(i){const v=N[i.n];if(!v)return `<p>${i.d}</p>`;
+ const ig=(i.d.match(/@[\w.]*\w/g)||[]).map(h=>`<a target="_blank" rel="noopener" href="https://www.instagram.com/${h.slice(1)}/">${h}</a>`).join("<br>");
+ return "<dl>"+["Address","Music","When","Good to know","Instagram"].map((l,j)=>{const t=j<4?v[j]:ig;return t?`<dt>${l}</dt><dd>${t}</dd>`:""}).join("")+"</dl>"}
+function render(){
+ const q=$("q").value.trim().toLowerCase(),a=A[tab];
+ document.documentElement.style.setProperty("--c",a.color);
+ $("tabs").replaceChildren();$("filters").replaceChildren();
+ A.forEach((x,i)=>btn($("tabs"),x.name,!q&&i==tab,()=>{tab=i;cat="All";$("q").value="";render()}));
+ if(!q)["All",...new Set(a.items.map(i=>i.cat))].forEach(c=>btn($("filters"),c,c==cat,()=>{cat=c;render()}));
+ let h="",n=0;
+ (q?A:[a]).forEach(x=>{
+  const list=x.items.filter(i=>q?(x.name+i.cat+i.n+i.d).toLowerCase().includes(q):cat=="All"||i.cat==cat);
+  if(!list.length)return;n+=list.length;
+  h+=`<section style="--c:${x.color}"><h2>${x.name}</h2>`;
+  if(!q&&cat=="All"&&x.route.length)h+=`<p>Your walk, from top to bottom. Tap a stop when you’ve been there.</p><ol class="map">${x.route.map((s,j)=>{const k=x.name+s,it=x.items.find(i=>i.n==s);return `<li><button data-m="${k}" data-n="${j+1}" aria-pressed="${!!done[k]}"><span class="dot">${done[k]?"✓":j+1}</span><span><b>${s}</b></span></button></li>`}).join("")}</ol>`;
+  [...new Set(list.map(i=>i.cat))].forEach(c=>{
+   h+=`<h3>${c}</h3><div class="grid">`+list.filter(i=>i.cat==c).map(i=>{
+    const k=x.name+i.n,place=x!=A[0];
+    return `<article class="item ${done[k]?"done":""}"><b>${i.n}</b>${info(i)}${place?`<footer><label><input type="checkbox" data-k="${k}" ${done[k]?"checked":""}> Been there</label><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(i.n+" Rome")}">Open map</a></footer>`:""}</article>`}).join("")+"</div>"});
+  h+="</section>"});
+ $("out").innerHTML=n?h:"<p>No matches. Try a shorter word, such as “bar” or “free”.</p>";
+ progress()
+}
+$("out").onchange=e=>{const k=e.target.dataset.k;if(!k)return;done[k]=e.target.checked;try{localStorage.setItem("rome",JSON.stringify(done))}catch(x){}e.target.closest("article").classList.toggle("done",done[k]);progress();
+ document.querySelectorAll("[data-m]").forEach(b=>{if(b.dataset.m==k){b.setAttribute("aria-pressed",done[k]);b.firstChild.textContent=done[k]?"✓":b.dataset.n}});
+ if(!done[k])return;
+ const a=A.slice(1).find(x=>x.items.some(i=>x.name+i.n==k));
+ if(all.every(x=>done[x]))celebrate("Veni, vidi, vici","You ticked off every single place in your Rome guide. Time for a gelato.",70);
+ else if(a.items.every(i=>done[a.name+i.n]))celebrate("Brava, bravo!","You finished "+a.name+".",25)};
+function celebrate(t,p,count){$("wt").textContent=t;$("wp").textContent=p;
+ for(let i=0;i<count;i++){const s=document.createElement("span");s.textContent=["🌿","🏛️","🍨","🤎","✨"][i%5];s.style.left=Math.random()*95+"%";s.style.animationDelay=Math.random()*2+"s";s.setAttribute("aria-hidden","true");$("win").append(s)}
+ $("win").hidden=false;$("wx").focus()}
+$("wx").onclick=()=>{$("win").hidden=true;$("win").querySelectorAll("span").forEach(s=>s.remove())};
+$("out").onclick=e=>{const m=e.target.closest("[data-m]")?.dataset.m;if(m)[...document.querySelectorAll("[data-k]")].find(c=>c.dataset.k==m).click()};
+$("q").oninput=render;render();
+</script></body></html>
